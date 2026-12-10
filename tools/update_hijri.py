@@ -13,7 +13,7 @@ Hanya pustaka standar Python. Pemakaian:
   python3 tools/update_hijri.py            # periksa bulan berjalan & berikutnya, tulis hijri.json bila ada yang baru
   python3 tools/update_hijri.py --cek 1448-07   # uji: tampilkan temuan untuk bulan tertentu tanpa menulis
 """
-import datetime as dt, json, re, sys, urllib.parse, urllib.request, xml.etree.ElementTree as ET, html, os
+import datetime as dt, json, re, sys, time, urllib.parse, urllib.request, xml.etree.ElementTree as ET, html, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH = os.path.join(ROOT, 'hijri.json')
@@ -33,7 +33,7 @@ SRC = {
                 'q': ['Kemenag {bulan} {tahun} H', 'sidang isbat {bulan} {tahun} H'], 'resmi': r"kemenag\.go\.id"},
 }
 
-NOT_FINAL = r"prediksi|diprediksi|perkiraan|diperkirakan|kemungkinan|\?|kapan|jadwal puasa|versi"
+NOT_FINAL = r"digelar|akan|jadwal sidang|prediksi|diprediksi|perkiraan|diperkirakan|kemungkinan|\?|kapan|jadwal puasa|versi"
 
 def approx(y, m):
     return ANCHOR[1] + dt.timedelta(days=round((y * 12 + m - 1 - ANCHOR[0]) * 29.530589))
@@ -59,8 +59,15 @@ def parse_title(title, y, m):
 def fetch_news(q):
     url = 'https://news.google.com/rss/search?' + urllib.parse.urlencode({'q': q, 'hl': 'id', 'gl': 'ID', 'ceid': 'ID:id'})
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (pembaru-data-kalender)'})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        root = ET.fromstring(r.read())
+    for attempt in range(4):   # Google News kadang menolak sementara (429/503): coba ulang dengan jeda
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                root = ET.fromstring(r.read())
+            break
+        except Exception:
+            if attempt == 3:
+                raise
+            time.sleep(20 * (attempt + 1))
     out = []
     for it in root.iter('item'):
         title = it.findtext('title') or ''
