@@ -33,7 +33,7 @@ SRC = {
                 'q': ['Kemenag {bulan} {tahun} H', 'sidang isbat {bulan} {tahun} H'], 'resmi': r"kemenag\.go\.id"},
 }
 
-NOT_FINAL = r"digelar|akan|jadwal sidang|prediksi|diprediksi|perkiraan|diperkirakan|kemungkinan|\?|kapan|jadwal puasa|versi"
+NOT_FINAL = r"\bdigelar\b|\bakan\b|jadwal sidang|prediksi|diprediksi|perkiraan|diperkirakan|kemungkinan|\?|kapan|jadwal puasa|versi"
 
 def approx(y, m):
     return ANCHOR[1] + dt.timedelta(days=round((y * 12 + m - 1 - ANCHOR[0]) * 29.530589))
