@@ -1,0 +1,38 @@
+name: Perbarui tanggal Hijriyah otomatis
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'   # tiap 3 jam
+  workflow_dispatch:
+    inputs:
+      cek:
+        description: 'Uji saja untuk bulan tertentu, mis. 1448-07 (kosongkan untuk pembaruan biasa)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  perbarui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji bulan tertentu (tanpa menulis)
+        if: ${{ github.event.inputs.cek != '' }}
+        env:
+          CEK: ${{ github.event.inputs.cek }}
+        run: python3 tools/update_hijri.py --cek "$CEK"
+      - name: Cari pengumuman baru
+        if: ${{ github.event.inputs.cek == '' || github.event.inputs.cek == null }}
+        id: cari
+        run: python3 tools/update_hijri.py
+      - name: Simpan bila ada tanggal baru
+        if: ${{ steps.cari.outputs.changed != '' }}
+        run: |
+          python3 -c "import json;json.load(open('hijri.json'))"
+          git config user.name "pembaru-otomatis"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add hijri.json
+          git commit -m "Otomatis: ${{ steps.cari.outputs.changed }}"
+          git push
